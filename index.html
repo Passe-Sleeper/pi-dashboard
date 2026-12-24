@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Home Server — Demo</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(-45deg, #08080f, #0d0d1f, #0a0f1a, #0f0a18);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+
+        @keyframes gradientShift {
+            0%   { background-position: 0% 50%; }
+            50%  { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .clock {
+            position: fixed;
+            top: 24px;
+            right: 32px;
+            font-size: 1.1rem;
+            font-weight: 300;
+            letter-spacing: 1px;
+            color: #666688;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .demo-badge {
+            position: fixed;
+            top: 24px;
+            left: 32px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            color: #fbbf24;
+            background: rgba(251, 191, 36, 0.1);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+
+        .page-icon {
+            width: 55px;
+            height: 55px;
+            border-radius: 12px;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            font-weight: 300;
+            letter-spacing: 2px;
+            margin-bottom: 50px;
+            color: #fff;
+            text-transform: uppercase;
+        }
+
+        h1 span { color: #6c63ff; font-weight: 600; }
+
+        h2 {
+            font-size: 1rem;
+            font-weight: 300;
+            letter-spacing: 3px;
+            color: #888;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+        }
+
+        .stats-row {
+            display: flex;
+            align-items: center;
+            gap: 28px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 50px;
+            font-size: 0.82rem;
+            color: #999;
+            letter-spacing: 0.3px;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat .label {
+            font-weight: 600;
+            color: #666;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat .value {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .stat .pct-free {
+            font-size: 0.68rem;
+            color: #555;
+            letter-spacing: 0.3px;
+        }
+
+        .stat .temp-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+        }
+
+        .temp-dot.green  { background: #34d399; box-shadow: 0 0 4px #34d399; }
+        .temp-dot.amber  { background: #fbbf24; box-shadow: 0 0 4px #fbbf24; }
+        .temp-dot.red    { background: #f87171; box-shadow: 0 0 4px #f87171; }
+
+        .bar {
+            width: 80px;
+            height: 5px;
+            background: #1e1e36;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .bar .fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease, background 0.5s ease;
+        }
+
+        .fill.ram-green { background: #4ade80; }
+        .fill.ram-amber { background: #f59e0b; }
+        .fill.ram-red   { background: #ef4444; }
+        .fill.disk-green { background: #22c55e; }
+        .fill.disk-amber { background: #d97706; }
+        .fill.disk-red   { background: #dc2626; }
+
+        .grid {
+            display: flex;
+            gap: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .card {
+            background: #12121e;
+            border: 1px solid #1e1e36;
+            border-radius: 16px;
+            padding: 40px 50px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+            text-decoration: none;
+            color: #e0e0e0;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+            cursor: pointer;
+        }
+
+        .card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 40px rgba(108, 99, 255, 0.18);
+            border-color: #6c63ff;
+        }
+
+        .card .card-icon {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
+            background: #1a1a2e;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+        }
+
+        .card .card-name {
+            font-size: 1rem;
+            font-weight: 500;
+            letter-spacing: 0.5px;
+        }
+
+        .card .uptime {
+            font-size: 0.7rem;
+            color: #555;
+            letter-spacing: 0.3px;
+        }
+
+        .status {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #333;
+            transition: background 0.3s, box-shadow 0.3s;
+        }
+
+        .status.up       { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+        .status.degraded { background: #f59e0b; box-shadow: 0 0 6px #f59e0b; }
+        .status.down     { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
+        .status.checking { background: #666; animation: pulse 0.8s ease-in-out infinite alternate; }
+        .status.starting { background: #6c63ff; box-shadow: 0 0 6px #6c63ff; animation: pulse 0.8s ease-in-out infinite alternate; }
+
+        @keyframes pulse {
+            0%   { opacity: 0.4; transform: scale(0.8); }
+            100% { opacity: 1;   transform: scale(1.1); }
+        }
+
+        .card .popup {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            padding: 10px;
+            background: rgba(10, 10, 20, 0.85);
+            border-top: 1px solid #2a2a4a;
+            transform: translateY(100%);
+            transition: transform 0.3s ease;
+            font-size: 0.75rem;
+            color: #999;
+            letter-spacing: 0.3px;
+            pointer-events: none;
+        }
+
+        .card:hover .popup {
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .popup-chips {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .popup-chip {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .popup-chip .chip-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .popup-chip .chip-dot.up       { background: #4ade80; box-shadow: 0 0 3px #4ade80; }
+        .popup-chip .chip-dot.degraded { background: #f59e0b; box-shadow: 0 0 3px #f59e0b; }
+        .popup-chip .chip-dot.down     { background: #ef4444; box-shadow: 0 0 3px #ef4444; }
+        .popup-chip .chip-dot.checking { background: #666; }
+        .popup-chip .chip-dot.starting { background: #6c63ff; box-shadow: 0 0 3px #6c63ff; }
+
+        .last-checked {
+            margin-top: 40px;
+            font-size: 0.7rem;
+            color: #444;
+            letter-spacing: 0.5px;
+        }
+
+        @media (max-width: 600px) {
+            .card { padding: 30px 36px; }
+            .grid { gap: 20px; }
+            h1 { font-size: 1.3rem; margin-bottom: 30px; }
+            h2 { margin-bottom: 12px; }
+            .clock { top: 16px; right: 16px; font-size: 0.95rem; }
+            .stats-row { gap: 16px; margin-bottom: 30px; }
+            .bar { width: 55px; }
+            .page-icon { width: 44px; height: 44px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="demo-badge">Demo — Simulated Data</div>
+    <div class="clock" id="clock"></div>
+
+    <h2>Home Stats</h2>
+    <div class="stats-row">
+        <div class="stat">
+            <span class="label">CPU</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+                <span class="temp-dot green" id="temp-dot"></span>
+                <span class="value" id="stat-temp">--°C</span>
+            </div>
+        </div>
+        <div class="stat">
+            <span class="label">RAM</span>
+            <span class="pct-free" id="ram-pct">--% free</span>
+            <div class="bar"><div class="fill ram-green" id="ram-bar" style="width:0%"></div></div>
+            <span class="value" id="stat-ram">--</span>
+        </div>
+        <div class="stat">
+            <span class="label">Disk</span>
+            <span class="pct-free" id="disk-pct">--% free</span>
+            <div class="bar"><div class="fill disk-green" id="disk-bar" style="width:0%"></div></div>
+            <span class="value" id="stat-disk">--</span>
+        </div>
+        <div class="stat">
+            <span class="label">Up</span>
+            <span class="value" id="stat-uptime">--</span>
+        </div>
+    </div>
+
+    <h1><span>Home</span> Services</h1>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="last-checked" id="last-checked"></div>
+
+    <script>
+    // --- SERVICES CONFIG (inline, replaces services.json) ---
+    const SERVICES = [
+        {
+            key: 'jellyfin',
+            name: 'Jellyfin',
+            icon: '🎬',
+            backends: [
+                { key: 'jellyfin-web', name: 'Web', state: 'up' },
+                { key: 'jellyfin-db', name: 'DB', state: 'up' }
+            ]
+        },
+        {
+            key: 'radio',
+            name: 'Radio',
+            icon: '📻',
+            backends: [
+                { key: 'radio-stream', name: 'Stream', state: 'up' }
+            ]
+        },
+        {
+            key: 'art',
+            name: 'Art Display',
+            icon: '🖼️',
+            backends: [
+                { key: 'art-server', name: 'Server', state: 'up' }
+            ]
+        },
+        {
+            key: 'stream-proxy',
+            name: 'Stream Proxy',
+            icon: '📡',
+            backends: [
+                { key: 'proxy-main', name: 'Proxy', state: 'up' },
+                { key: 'proxy-cache', name: 'Cache', state: 'up' }
+            ]
+        }
+    ];
+
+    // --- SIMULATED STATE ---
+    const sim = {
+        temp: 43.2,
+        ramUsed: 1.24,
+        ramTotal: 4.0,
+        diskUsed: 23.4,
+        diskTotal: 128.0,
+        uptime: 3 * 86400 + 7 * 3600 + 23 * 60 + 14, // 3d 7h 23m 14s
+        lastChecked: ''
+    };
+
+    // Service uptime (seconds)
+    const svcUptime = {
+        'jellyfin': 2 * 86400 + 14 * 3600,
+        'radio': 5 * 86400 + 2 * 3600,
+        'art': 1 * 86400 + 9 * 3600,
+        'stream-proxy': 0 // will "start up"
+    };
+
+    // --- CLOCK ---
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent =
+            now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --- FORMAT UPTIME ---
+    function formatUptime(seconds) {
+        if (seconds < 0) return '';
+        if (seconds < 60) return Math.floor(seconds) + 's';
+        if (seconds < 3600) return Math.floor(seconds / 60) + 'm';
+        if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ' + Math.floor((seconds % 3600) / 60) + 'm';
+        return Math.floor(seconds / 86400) + 'd ' + Math.floor((seconds % 86400) / 3600) + 'h';
+    }
+
+    // --- RENDER CARDS ---
+    function renderCards() {
+        const grid = document.getElementById('grid');
+        grid.innerHTML = '';
+
+        SERVICES.forEach(svc => {
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.dataset.key = svc.key;
+
+            // Status dot
+            const dot = document.createElement('div');
+            dot.className = 'status up';
+            dot.id = 'status-' + svc.key;
+            card.appendChild(dot);
+
+            // Icon
+            const icon = document.createElement('div');
+            icon.className = 'card-icon';
+            icon.textContent = svc.icon;
+            card.appendChild(icon);
+
+            // Name
+            const name = document.createElement('span');
+            name.className = 'card-name';
+            name.textContent = svc.name;
+            card.appendChild(name);
+
+            // Uptime
+            const uptime = document.createElement('span');
+            uptime.className = 'uptime';
+            uptime.id = 'uptime-' + svc.key;
+            card.appendChild(uptime);
+
+            // Popup
+            const popup = document.createElement('div');
+            popup.className = 'popup';
+
+            const chips = document.createElement('div');
+            chips.className = 'popup-chips';
+
+            svc.backends.forEach(backend => {
+                const chip = document.createElement('span');
+                chip.className = 'popup-chip';
+
+                const chipName = document.createElement('span');
+                chipName.textContent = backend.name;
+
+                const chipDot = document.createElement('span');
+                chipDot.className = 'chip-dot up';
+                chipDot.id = 'chip-' + backend.key;
+
+                chip.appendChild(chipName);
+                chip.appendChild(chipDot);
+                chips.appendChild(chip);
+            });
+
+            popup.appendChild(chips);
+            card.appendChild(popup);
+            grid.appendChild(card);
+        });
+    }
+
+    // --- RENDER STATS ---
+    function renderStats() {
+        const temp = sim.temp;
+        document.getElementById('stat-temp').textContent = temp.toFixed(1) + '°C';
+        document.getElementById('temp-dot').className = 'temp-dot ' + (temp > 70 ? 'red' : temp > 55 ? 'amber' : 'green');
+
+        const ramPctUsed = Math.round((sim.ramUsed / sim.ramTotal) * 100);
+        const ramPctFree = 100 - ramPctUsed;
+        const ramBar = document.getElementById('ram-bar');
+        ramBar.style.width = ramPctUsed + '%';
+        ramBar.className = 'fill ' + (ramPctUsed > 90 ? 'ram-red' : ramPctUsed > 70 ? 'ram-amber' : 'ram-green');
+        document.getElementById('ram-pct').textContent = ramPctFree + '% free';
+        document.getElementById('stat-ram').textContent = sim.ramUsed.toFixed(1) + '/' + Math.round(sim.ramTotal) + ' GB';
+
+        const diskPctUsed = Math.round((sim.diskUsed / sim.diskTotal) * 100);
+        const diskPctFree = 100 - diskPctUsed;
+        const diskBar = document.getElementById('disk-bar');
+        diskBar.style.width = diskPctUsed + '%';
+        diskBar.className = 'fill ' + (diskPctUsed > 90 ? 'disk-red' : diskPctUsed > 70 ? 'disk-amber' : 'disk-green');
+        document.getElementById('disk-pct').textContent = diskPctFree + '% free';
+        document.getElementById('stat-disk').textContent = Math.round(sim.diskUsed) + '/' + Math.round(sim.diskTotal) + ' GB used';
+
+        document.getElementById('stat-uptime').textContent = formatUptime(sim.uptime);
+    }
+
+    // --- RENDER SERVICE STATES ---
+    function renderServices() {
+        SERVICES.forEach(svc => {
+            const state = svc.backends.every(b => b.state === 'up') ? 'up'
+                        : svc.backends.every(b => b.state === 'down') ? 'down'
+                        : svc.backends.some(b => b.state === 'starting') ? 'starting'
+                        : 'degraded';
+
+            const dot = document.getElementById('status-' + svc.key);
+            dot.className = 'status ' + state;
+
+            const uptimeEl = document.getElementById('uptime-' + svc.key);
+            if (state === 'up' || state === 'degraded') {
+                uptimeEl.textContent = 'Up ' + formatUptime(svcUptime[svc.key]);
+            } else if (state === 'starting') {
+                uptimeEl.textContent = 'Starting…';
+            } else {
+                uptimeEl.textContent = '';
+            }
+
+            svc.backends.forEach(b => {
+                const chipDot = document.getElementById('chip-' + b.key);
+                if (chipDot) chipDot.className = 'chip-dot ' + b.state;
+            });
+        });
+    }
+
+    // --- ANIMATION LOOP ---
+    let proxyPhase = 'starting'; // 'starting' | 'running'
+    let proxyTimer = 0;
+
+    function tick() {
+        // Temp drifts ±0.3°C
+        sim.temp += (Math.random() - 0.5) * 0.6;
+        sim.temp = Math.max(40, Math.min(52, sim.temp));
+
+        // RAM bobs ±30MB
+        sim.ramUsed += (Math.random() - 0.5) * 0.06;
+        sim.ramUsed = Math.max(0.8, Math.min(2.5, sim.ramUsed));
+
+        // Uptime increments
+        sim.uptime += 2;
+
+        // Service uptimes increment
+        Object.keys(svcUptime).forEach(k => {
+            if (svcUptime[k] > 0) svcUptime[k] += 2;
+        });
+
+        // Stream Proxy "start up" cycle
+        proxyTimer += 2;
+        if (proxyPhase === 'starting') {
+            SERVICES[3].backends.forEach(b => b.state = 'starting');
+            if (proxyTimer > 8) {
+                proxyPhase = 'running';
+                proxyTimer = 0;
+                svcUptime['stream-proxy'] = 0;
+            }
+        } else {
+            SERVICES[3].backends.forEach(b => b.state = 'up');
+            if (proxyTimer > 30) {
+                proxyPhase = 'starting';
+                proxyTimer = 0;
+                svcUptime['stream-proxy'] = 0;
+            }
+        }
+
+        renderStats();
+        renderServices();
+
+        const now = new Date();
+        document.getElementById('last-checked').textContent =
+            'Last checked ' + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    // --- INIT ---
+    renderCards();
+    renderStats();
+    renderServices();
+    setInterval(tick, 2000);
+    </script>
+</body>
+</html>   
