@@ -177,17 +177,6 @@
             border-color: #6c63ff;
         }
 
-        .card .card-icon {
-            width: 80px;
-            height: 80px;
-            border-radius: 16px;
-            background: #1a1a2e;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 2rem;
-        }
-
         .card .card-name {
             font-size: 1rem;
             font-weight: 500;
@@ -331,39 +320,39 @@
     const SERVICES = [
         {
             key: 'jellyfin',
-            name: 'Jellyfin',
-            icon: '🎬',
+            name: 'Cinema',
+            icon: 'logos/cinema-logo.png',
             backends: [
-                { key: 'jellyfin-web', name: 'Web', state: 'up' },
-                { key: 'jellyfin-db', name: 'DB', state: 'up' }
+                { key: 'jellyfin', name: 'Jellyfin', logo: 'logos/jellyfin-logo.png', state: 'up' }
             ]
         },
         {
-            key: 'radio',
-            name: 'Radio',
-            icon: '📻',
+            key: 'music',
+            name: 'Music',
+            icon: 'logos/music-logo.png',
             backends: [
-                { key: 'radio-stream', name: 'Stream', state: 'up' }
+                { key: 'music', name: 'AzuraCast', logo: 'logos/music-logo.png', state: 'up' }
             ]
         },
         {
-            key: 'art',
-            name: 'Art Display',
-            icon: '🖼️',
+            key: 'joplin',
+            name: 'Notes',
+            icon: 'logos/notes-logo.png',
             backends: [
-                { key: 'art-server', name: 'Server', state: 'up' }
+                { key: 'joplin-web', name: 'Joplin Web', logo: 'logos/joplin-web-logo.png',state: 'up' },
+                { key: 'joplin', name: 'Joplin Server', logo: 'logos/joplin-logo.png',state: 'up' }
             ]
         },
         {
-            key: 'stream-proxy',
-            name: 'Stream Proxy',
-            icon: '📡',
+            key: 'calino',
+            name: 'Calendar',
+            icon: 'logos/calendar-logo.png',
             backends: [
-                { key: 'proxy-main', name: 'Proxy', state: 'up' },
-                { key: 'proxy-cache', name: 'Cache', state: 'up' }
+                { key: 'calino', name: 'Calino', logo: 'logos/calino-logo.png',state: 'up' },
+                { key: 'radicale', name: 'Radicale', logo: 'logos/radicale-logo.png',state: 'up' }
             ]
         }
-    ];
+    ];   
 
     // --- SIMULATED STATE ---
     const sim = {
@@ -419,9 +408,12 @@
             card.appendChild(dot);
 
             // Icon
-            const icon = document.createElement('div');
-            icon.className = 'card-icon';
-            icon.textContent = svc.icon;
+            const icon = document.createElement('img');
+            icon.src = svc.icon;
+            icon.alt = svc.name;
+            icon.style.width = '80px';
+            icon.style.height = '80px';
+            icon.style.borderRadius = '16px';
             card.appendChild(icon);
 
             // Name
@@ -447,6 +439,13 @@
                 const chip = document.createElement('span');
                 chip.className = 'popup-chip';
 
+                const chipImg = document.createElement('img');
+                chipImg.src = backend.logo;
+                chipImg.alt = backend.name;
+                chipImg.style.width = '18px';
+                chipImg.style.height = '18px';
+                chipImg.style.borderRadius = '4px';
+                
                 const chipName = document.createElement('span');
                 chipName.textContent = backend.name;
 
@@ -454,6 +453,7 @@
                 chipDot.className = 'chip-dot up';
                 chipDot.id = 'chip-' + backend.key;
 
+                chip.appendChild(chipImg);
                 chip.appendChild(chipName);
                 chip.appendChild(chipDot);
                 chips.appendChild(chip);
