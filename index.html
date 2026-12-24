@@ -166,7 +166,7 @@
             text-decoration: none;
             color: #e0e0e0;
             position: relative;
-            overflow: hidden;
+            overflow: visible;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
             cursor: pointer;
         }
@@ -175,6 +175,12 @@
             transform: translateY(-6px);
             box-shadow: 0 12px 40px rgba(108, 99, 255, 0.18);
             border-color: #6c63ff;
+        }
+
+        .card img {
+            width: 80px;
+            height: 80px;
+            border-radius: 16px;
         }
 
         .card .card-name {
@@ -220,6 +226,8 @@
             padding: 10px;
             background: rgba(10, 10, 20, 0.85);
             border-top: 1px solid #2a2a4a;
+            border-radius: 0 0 16px 16px;
+            overflow: hidden;
             transform: translateY(100%);
             transition: transform 0.3s ease;
             font-size: 0.75rem;
@@ -247,6 +255,12 @@
             gap: 6px;
         }
 
+        .popup-chip img {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+        }
+
         .popup-chip .chip-dot {
             width: 6px;
             height: 6px;
@@ -258,6 +272,45 @@
         .popup-chip .chip-dot.down     { background: #ef4444; box-shadow: 0 0 3px #ef4444; }
         .popup-chip .chip-dot.checking { background: #666; }
         .popup-chip .chip-dot.starting { background: #6c63ff; box-shadow: 0 0 3px #6c63ff; }
+
+        .card .preview {
+            position: absolute;
+            bottom: calc(100% + 12px);
+            left: 50%;
+            transform: translateX(-50%) translateY(6px);
+            width: 220px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #2a2a4a;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease, transform 0.25s ease;
+            z-index: 10;
+        }
+
+        .card .preview img {
+            width: 100%;
+            display: block;
+        }
+
+        .card .preview::after {
+            content: '';
+            position: absolute;
+            bottom: -6px;
+            left: 50%;
+            transform: translateX(-50%) rotate(45deg);
+            width: 10px;
+            height: 10px;
+            background: #12121e;
+            border-right: 1px solid #2a2a4a;
+            border-bottom: 1px solid #2a2a4a;
+        }
+
+        .card:hover .preview {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
 
         .last-checked {
             margin-top: 40px;
@@ -272,9 +325,11 @@
             h1 { font-size: 1.3rem; margin-bottom: 30px; }
             h2 { margin-bottom: 12px; }
             .clock { top: 16px; right: 16px; font-size: 0.95rem; }
+            .demo-badge { top: 16px; left: 16px; }
             .stats-row { gap: 16px; margin-bottom: 30px; }
             .bar { width: 55px; }
             .page-icon { width: 44px; height: 44px; }
+            .card .preview { width: 180px; }
         }
     </style>
 </head>
@@ -316,7 +371,7 @@
     <div class="last-checked" id="last-checked"></div>
 
     <script>
-    // --- SERVICES CONFIG (inline, replaces services.json) ---
+    // --- SERVICES CONFIG ---
     const SERVICES = [
         {
             key: 'jellyfin',
@@ -331,7 +386,7 @@
             name: 'Music',
             icon: 'logos/music-logo.png',
             backends: [
-                { key: 'music', name: 'AzuraCast', logo: 'logos/music-logo.png', state: 'up' }
+                { key: 'music', name: 'AzuraCast', logo: 'logos/azuracast-logo.png', state: 'up' }
             ]
         },
         {
@@ -339,8 +394,8 @@
             name: 'Notes',
             icon: 'logos/notes-logo.png',
             backends: [
-                { key: 'joplin-web', name: 'Joplin Web', logo: 'logos/joplin-web-logo.png',state: 'up' },
-                { key: 'joplin', name: 'Joplin Server', logo: 'logos/joplin-logo.png',state: 'up' }
+                { key: 'joplin-web', name: 'Joplin Web', logo: 'logos/joplin-web-logo.png', state: 'up' },
+                { key: 'joplin', name: 'Joplin Server', logo: 'logos/joplin-logo.png', state: 'up' }
             ]
         },
         {
@@ -348,11 +403,11 @@
             name: 'Calendar',
             icon: 'logos/calendar-logo.png',
             backends: [
-                { key: 'calino', name: 'Calino', logo: 'logos/calino-logo.png',state: 'up' },
-                { key: 'radicale', name: 'Radicale', logo: 'logos/radicale-logo.png',state: 'up' }
+                { key: 'calino', name: 'Calino', logo: 'logos/calino-logo.png', state: 'up' },
+                { key: 'radicale', name: 'Radicale', logo: 'logos/radicale-logo.png', state: 'up' }
             ]
         }
-    ];   
+    ];
 
     // --- SIMULATED STATE ---
     const sim = {
@@ -361,16 +416,14 @@
         ramTotal: 4.0,
         diskUsed: 23.4,
         diskTotal: 128.0,
-        uptime: 3 * 86400 + 7 * 3600 + 23 * 60 + 14, // 3d 7h 23m 14s
-        lastChecked: ''
+        uptime: 3 * 86400 + 7 * 3600 + 23 * 60 + 14
     };
 
-    // Service uptime (seconds)
     const svcUptime = {
         'jellyfin': 2 * 86400 + 14 * 3600,
-        'radio': 5 * 86400 + 2 * 3600,
-        'art': 1 * 86400 + 9 * 3600,
-        'stream-proxy': 0 // will "start up"
+        'music': 5 * 86400 + 2 * 3600,
+        'joplin': 1 * 86400 + 9 * 3600,
+        'calino': 0
     };
 
     // --- CLOCK ---
@@ -407,14 +460,11 @@
             dot.id = 'status-' + svc.key;
             card.appendChild(dot);
 
-            // Icon
-            const icon = document.createElement('img');
-            icon.src = svc.icon;
-            icon.alt = svc.name;
-            icon.style.width = '80px';
-            icon.style.height = '80px';
-            icon.style.borderRadius = '16px';
-            card.appendChild(icon);
+            // Logo
+            const img = document.createElement('img');
+            img.src = svc.icon;
+            img.alt = svc.name;
+            card.appendChild(img);
 
             // Name
             const name = document.createElement('span');
@@ -428,7 +478,7 @@
             uptime.id = 'uptime-' + svc.key;
             card.appendChild(uptime);
 
-            // Popup
+            // Popup (bottom slide-up)
             const popup = document.createElement('div');
             popup.className = 'popup';
 
@@ -442,10 +492,7 @@
                 const chipImg = document.createElement('img');
                 chipImg.src = backend.logo;
                 chipImg.alt = backend.name;
-                chipImg.style.width = '18px';
-                chipImg.style.height = '18px';
-                chipImg.style.borderRadius = '4px';
-                
+
                 const chipName = document.createElement('span');
                 chipName.textContent = backend.name;
 
@@ -461,6 +508,18 @@
 
             popup.appendChild(chips);
             card.appendChild(popup);
+
+            // Preview thumbnail (top float)
+            const preview = document.createElement('div');
+            preview.className = 'preview';
+
+            const previewImg = document.createElement('img');
+            previewImg.src = 'logos/preview-' + svc.key + '.png';
+            previewImg.alt = svc.name + ' preview';
+
+            preview.appendChild(previewImg);
+            card.appendChild(preview);
+
             grid.appendChild(card);
         });
     }
@@ -493,10 +552,12 @@
     // --- RENDER SERVICE STATES ---
     function renderServices() {
         SERVICES.forEach(svc => {
-            const state = svc.backends.every(b => b.state === 'up') ? 'up'
-                        : svc.backends.every(b => b.state === 'down') ? 'down'
-                        : svc.backends.some(b => b.state === 'starting') ? 'starting'
-                        : 'degraded';
+            const states = svc.backends.map(b => b.state);
+            let state;
+            if (states.some(s => s === 'starting')) state = 'starting';
+            else if (states.every(s => s === 'up')) state = 'up';
+            else if (states.every(s => s === 'down')) state = 'down';
+            else state = 'degraded';
 
             const dot = document.getElementById('status-' + svc.key);
             dot.className = 'status ' + state;
@@ -518,8 +579,8 @@
     }
 
     // --- ANIMATION LOOP ---
-    let proxyPhase = 'starting'; // 'starting' | 'running'
-    let proxyTimer = 0;
+    let calinoPhase = 'starting';
+    let calinoTimer = 0;
 
     function tick() {
         // Temp drifts ±0.3°C
@@ -538,21 +599,21 @@
             if (svcUptime[k] > 0) svcUptime[k] += 2;
         });
 
-        // Stream Proxy "start up" cycle
-        proxyTimer += 2;
-        if (proxyPhase === 'starting') {
+        // Calendar "start up" cycle
+        calinoTimer += 2;
+        if (calinoPhase === 'starting') {
             SERVICES[3].backends.forEach(b => b.state = 'starting');
-            if (proxyTimer > 8) {
-                proxyPhase = 'running';
-                proxyTimer = 0;
-                svcUptime['stream-proxy'] = 0;
+            if (calinoTimer > 8) {
+                calinoPhase = 'running';
+                calinoTimer = 0;
+                svcUptime['calino'] = 0;
             }
         } else {
             SERVICES[3].backends.forEach(b => b.state = 'up');
-            if (proxyTimer > 30) {
-                proxyPhase = 'starting';
-                proxyTimer = 0;
-                svcUptime['stream-proxy'] = 0;
+            if (calinoTimer > 30) {
+                calinoPhase = 'starting';
+                calinoTimer = 0;
+                svcUptime['calino'] = 0;
             }
         }
 
