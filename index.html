@@ -35,6 +35,7 @@
             letter-spacing: 1px;
             color: #666688;
             font-variant-numeric: tabular-nums;
+            z-index: 100;
         }
 
         .demo-badge {
@@ -50,6 +51,7 @@
             border: 1px solid rgba(251, 191, 36, 0.3);
             padding: 4px 10px;
             border-radius: 4px;
+            z-index: 100;
         }
 
         .page-icon {
@@ -166,7 +168,6 @@
             text-decoration: none;
             color: #e0e0e0;
             position: relative;
-            overflow: visible;
             transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
             cursor: pointer;
         }
@@ -229,7 +230,8 @@
             border-radius: 0 0 16px 16px;
             overflow: hidden;
             transform: translateY(100%);
-            transition: transform 0.3s ease;
+            opacity: 0;
+            transition: transform 0.3s ease, opacity 0.3s ease;
             font-size: 0.75rem;
             color: #999;
             letter-spacing: 0.3px;
@@ -238,6 +240,7 @@
 
         .card:hover .popup {
             transform: translateY(0);
+            opacity: 1;
             pointer-events: auto;
         }
 
@@ -273,43 +276,52 @@
         .popup-chip .chip-dot.checking { background: #666; }
         .popup-chip .chip-dot.starting { background: #6c63ff; box-shadow: 0 0 3px #6c63ff; }
 
-        .card .preview {
-            position: absolute;
-            bottom: calc(100% + 12px);
+        /* --- PREVIEW OVERLAY --- */
+        #preview-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.6);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            z-index: 500;
+        }
+
+        #preview-backdrop.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        #preview-overlay {
+            position: fixed;
+            top: 50%;
             left: 50%;
-            transform: translateX(-50%) translateY(6px);
-            width: 220px;
-            border-radius: 8px;
+            transform: translate(-50%, -50%) scale(0.95);
+            max-width: 65vw;
+            max-height: 80vh;
+            border-radius: 12px;
             overflow: hidden;
             border: 1px solid #2a2a4a;
-            box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.7);
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.25s ease, transform 0.25s ease;
-            z-index: 10;
+            z-index: 501;
         }
 
-        .card .preview img {
-            width: 100%;
-            display: block;
-        }
-
-        .card .preview::after {
-            content: '';
-            position: absolute;
-            bottom: -6px;
-            left: 50%;
-            transform: translateX(-50%) rotate(45deg);
-            width: 10px;
-            height: 10px;
-            background: #12121e;
-            border-right: 1px solid #2a2a4a;
-            border-bottom: 1px solid #2a2a4a;
-        }
-
-        .card:hover .preview {
+        #preview-overlay.show {
             opacity: 1;
-            transform: translateX(-50%) translateY(0);
+            transform: translate(-50%, -50%) scale(1);
+            pointer-events: auto;
+        }
+
+        #preview-overlay img {
+            width: 100%;
+            height: auto;
+            display: block;
         }
 
         .last-checked {
@@ -329,7 +341,7 @@
             .stats-row { gap: 16px; margin-bottom: 30px; }
             .bar { width: 55px; }
             .page-icon { width: 44px; height: 44px; }
-            .card .preview { width: 180px; }
+            #preview-overlay { max-width: 90vw; }
         }
     </style>
 </head>
@@ -370,6 +382,12 @@
 
     <div class="last-checked" id="last-checked"></div>
 
+    <!-- Preview overlay (screen-centred) -->
+    <div id="preview-backdrop"></div>
+    <div id="preview-overlay">
+        <img id="preview-img" src="" alt="">
+    </div>
+
     <script>
     // --- SERVICES CONFIG ---
     const SERVICES = [
@@ -377,6 +395,7 @@
             key: 'jellyfin',
             name: 'Cinema',
             icon: 'logos/cinema-logo.png',
+            preview: 'logos/preview-movies.gif',
             backends: [
                 { key: 'jellyfin', name: 'Jellyfin', logo: 'logos/jellyfin-logo.png', state: 'up' }
             ]
@@ -385,6 +404,7 @@
             key: 'music',
             name: 'Music',
             icon: 'logos/music-logo.png',
+            preview: 'logos/preview-music.gif',
             backends: [
                 { key: 'music', name: 'AzuraCast', logo: 'logos/azuracast-logo.png', state: 'up' }
             ]
@@ -393,6 +413,7 @@
             key: 'joplin',
             name: 'Notes',
             icon: 'logos/notes-logo.png',
+            preview: 'logos/preview-notes.gif',
             backends: [
                 { key: 'joplin-web', name: 'Joplin Web', logo: 'logos/joplin-web-logo.png', state: 'up' },
                 { key: 'joplin', name: 'Joplin Server', logo: 'logos/joplin-logo.png', state: 'up' }
@@ -402,6 +423,7 @@
             key: 'calino',
             name: 'Calendar',
             icon: 'logos/calendar-logo.png',
+            preview: 'logos/preview-calendar.gif',
             backends: [
                 { key: 'calino', name: 'Calino', logo: 'logos/calino-logo.png', state: 'up' },
                 { key: 'radicale', name: 'Radicale', logo: 'logos/radicale-logo.png', state: 'up' }
@@ -425,6 +447,23 @@
         'joplin': 1 * 86400 + 9 * 3600,
         'calino': 0
     };
+
+    // --- PREVIEW OVERLAY ---
+    const previewBackdrop = document.getElementById('preview-backdrop');
+    const previewOverlay  = document.getElementById('preview-overlay');
+    const previewImg      = document.getElementById('preview-img');
+
+    function showPreview(src, alt) {
+        previewImg.src = src;
+        previewImg.alt = alt;
+        previewBackdrop.classList.add('show');
+        previewOverlay.classList.add('show');
+    }
+
+    function hidePreview() {
+        previewBackdrop.classList.remove('show');
+        previewOverlay.classList.remove('show');
+    }
 
     // --- CLOCK ---
     function updateClock() {
@@ -509,16 +548,9 @@
             popup.appendChild(chips);
             card.appendChild(popup);
 
-            // Preview thumbnail (top float)
-            const preview = document.createElement('div');
-            preview.className = 'preview';
-
-            const previewImg = document.createElement('img');
-            previewImg.src = 'logos/preview-' + svc.key + '.png';
-            previewImg.alt = svc.name + ' preview';
-
-            preview.appendChild(previewImg);
-            card.appendChild(preview);
+            // Hover → show preview overlay
+            card.addEventListener('mouseenter', () => showPreview(svc.preview, svc.name + ' preview'));
+            card.addEventListener('mouseleave', () => hidePreview());
 
             grid.appendChild(card);
         });
@@ -583,23 +615,18 @@
     let calinoTimer = 0;
 
     function tick() {
-        // Temp drifts ±0.3°C
         sim.temp += (Math.random() - 0.5) * 0.6;
         sim.temp = Math.max(40, Math.min(52, sim.temp));
 
-        // RAM bobs ±30MB
         sim.ramUsed += (Math.random() - 0.5) * 0.06;
         sim.ramUsed = Math.max(0.8, Math.min(2.5, sim.ramUsed));
 
-        // Uptime increments
         sim.uptime += 2;
 
-        // Service uptimes increment
         Object.keys(svcUptime).forEach(k => {
             if (svcUptime[k] > 0) svcUptime[k] += 2;
         });
 
-        // Calendar "start up" cycle
         calinoTimer += 2;
         if (calinoPhase === 'starting') {
             SERVICES[3].backends.forEach(b => b.state = 'starting');
