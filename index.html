@@ -292,7 +292,6 @@
 
         #preview-backdrop.show {
             opacity: 1;
-            pointer-events: auto;
         }
 
         #preview-overlay {
@@ -315,7 +314,6 @@
         #preview-overlay.show {
             opacity: 1;
             transform: translate(-50%, -50%) scale(1);
-            pointer-events: auto;
         }
 
         #preview-overlay img {
@@ -448,27 +446,19 @@
         'calino': 0
     };
 
-    // --- PREVIEW OVERLAY (debounced) ---
+    // --- PREVIEW OVERLAY ---
     const previewBackdrop = document.getElementById('preview-backdrop');
     const previewOverlay  = document.getElementById('preview-overlay');
     const previewImg      = document.getElementById('preview-img');
-    let previewTimer = null;
 
     function showPreview(src, alt) {
-        if (previewTimer) clearTimeout(previewTimer);
-        previewTimer = setTimeout(() => {
-            previewImg.src = src;
-            previewImg.alt = alt;
-            previewBackdrop.classList.add('show');
-            previewOverlay.classList.add('show');
-        }, 200);
+        previewImg.src = src;
+        previewImg.alt = alt;
+        previewBackdrop.classList.add('show');
+        previewOverlay.classList.add('show');
     }
 
     function hidePreview() {
-        if (previewTimer) {
-            clearTimeout(previewTimer);
-            previewTimer = null;
-        }
         previewBackdrop.classList.remove('show');
         previewOverlay.classList.remove('show');
     }
@@ -556,7 +546,7 @@
             popup.appendChild(chips);
             card.appendChild(popup);
 
-            // Hover → show preview overlay (debounced)
+            // Hover → show preview overlay
             card.addEventListener('mouseenter', () => showPreview(svc.preview, svc.name + ' preview'));
             card.addEventListener('mouseleave', () => hidePreview());
 
