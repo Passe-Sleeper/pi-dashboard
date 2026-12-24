@@ -448,19 +448,27 @@
         'calino': 0
     };
 
-    // --- PREVIEW OVERLAY ---
+    // --- PREVIEW OVERLAY (debounced) ---
     const previewBackdrop = document.getElementById('preview-backdrop');
     const previewOverlay  = document.getElementById('preview-overlay');
     const previewImg      = document.getElementById('preview-img');
+    let previewTimer = null;
 
     function showPreview(src, alt) {
-        previewImg.src = src;
-        previewImg.alt = alt;
-        previewBackdrop.classList.add('show');
-        previewOverlay.classList.add('show');
+        if (previewTimer) clearTimeout(previewTimer);
+        previewTimer = setTimeout(() => {
+            previewImg.src = src;
+            previewImg.alt = alt;
+            previewBackdrop.classList.add('show');
+            previewOverlay.classList.add('show');
+        }, 200);
     }
 
     function hidePreview() {
+        if (previewTimer) {
+            clearTimeout(previewTimer);
+            previewTimer = null;
+        }
         previewBackdrop.classList.remove('show');
         previewOverlay.classList.remove('show');
     }
@@ -548,7 +556,7 @@
             popup.appendChild(chips);
             card.appendChild(popup);
 
-            // Hover → show preview overlay
+            // Hover → show preview overlay (debounced)
             card.addEventListener('mouseenter', () => showPreview(svc.preview, svc.name + ' preview'));
             card.addEventListener('mouseleave', () => hidePreview());
 
